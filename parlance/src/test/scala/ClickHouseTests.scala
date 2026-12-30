@@ -88,7 +88,10 @@ class ClickHouseTests extends FunSuite, TestContainersFixtures:
 
   def xa(): Transactor[ClickHouse] =
     val clickHouse = clickHouseContainer()
-    val ds = ClickHouseDataSource(clickHouse.jdbcUrl)
+    val props = java.util.Properties()
+    props.setProperty("user", clickHouse.username)
+    props.setProperty("password", clickHouse.password)
+    val ds = ClickHouseDataSource(clickHouse.jdbcUrl, props)
     val tableDDLs = Vector(
       "clickhouse/car.sql",
       "clickhouse/no-id.sql",
@@ -104,4 +107,5 @@ class ClickHouseTests extends FunSuite, TestContainersFixtures:
       )
       .get
     Transactor(ClickHouse, ds)
+  end xa
 end ClickHouseTests
