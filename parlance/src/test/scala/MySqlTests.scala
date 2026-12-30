@@ -47,7 +47,7 @@ class MySqlTests extends FunSuite, TestContainersFixtures:
       "/mysql/no-id.sql",
       "/mysql/big-dec.sql",
       "/mysql/my-time.sql"
-    ).map(p => Files.readString(Path.of(getClass.getResource(p).toURI)))
+    ).map(p => new String(getClass.getResourceAsStream(p).readAllBytes(), "UTF-8"))
     Manager(use =>
       val con = use(ds.getConnection)
       val stmt = use(con.createStatement())

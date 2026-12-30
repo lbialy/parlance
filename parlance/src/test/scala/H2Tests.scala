@@ -30,7 +30,7 @@ class H2Tests extends FunSuite:
       "/h2/no-id.sql",
       "/h2/big-dec.sql",
       "/h2/my-time.sql"
-    ).map(p => Files.readString(Path.of(getClass.getResource(p).toURI)))
+    ).map(p => new String(getClass.getResourceAsStream(p).readAllBytes(), "UTF-8"))
     Manager(use =>
       val con = use(ds.getConnection)
       val stmt = use(con.createStatement)

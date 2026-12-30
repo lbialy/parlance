@@ -237,15 +237,13 @@ class PgCodecTests extends FunSuite, TestContainersFixtures:
     ds.setUser(pg.username)
     ds.setPassword(pg.password)
     val userSql =
-      Files.readString(Path.of(getClass.getResource("/pg-user.sql").toURI))
+      new String(getClass.getResourceAsStream("/pg-user.sql").readAllBytes(), "UTF-8")
     val carSql =
-      Files.readString(Path.of(getClass.getResource("/pg-car.sql").toURI))
+      new String(getClass.getResourceAsStream("/pg-car.sql").readAllBytes(), "UTF-8")
     val serviceListSql =
-      Files.readString(
-        Path.of(getClass.getResource("/pg-service-list.sql").toURI)
-      )
+      new String(getClass.getResourceAsStream("/pg-service-list.sql").readAllBytes(), "UTF-8")
     Manager { use =>
-      val con = use(ds.getConnection)
+      val con = use(ds.getConnection())
       val stmt = use(con.createStatement)
       stmt.execute(userSql)
       stmt.execute(carSql)

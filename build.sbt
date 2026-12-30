@@ -42,6 +42,7 @@ lazy val root = project
 lazy val parlance = project
   .in(file("parlance"))
   .settings(
+    Compile / unmanagedSourceDirectories += baseDirectory.value / "src" / "main" / "scala-jvm",
     Test / fork := true,
     publish / skip := false,
     libraryDependencies ++= Seq(
@@ -104,3 +105,80 @@ lazy val parlancePg = project
       "org.scala-lang.modules" %% "scala-xml" % "2.3.0" % Test
     )
   )
+
+// ---- Scala Native: the same sources, with org.virtuslab::scala-native-pgjdbc as the PostgreSQL driver ----
+val nativeJdbcVersion = "0.1.0"
+val nativeMunitVersion = "1.3.7"
+
+def nativeOf(module: String) = Seq(
+  name := module,
+  Compile / unmanagedSourceDirectories := {
+    val main = (ThisBuild / baseDirectory).value / module / "src" / "main"
+    Seq(main / "scala", main / "scala-native")
+  },
+  Compile / unmanagedResourceDirectories := Seq((ThisBuild / baseDirectory).value / module / "src" / "main" / "resources"),
+  Test / unmanagedSourceDirectories := {
+    val root = (ThisBuild / baseDirectory).value
+    Seq(root / module / "src" / "test" / "scala", root / module / "src" / "test" / "scala-native", root / "native" / "testkit")
+  },
+  Test / unmanagedResourceDirectories := Seq((ThisBuild / baseDirectory).value / module / "src" / "test" / "resources"),
+  libraryDependencies ++= Seq(
+    "org.scalameta" %%% "munit" % nativeMunitVersion % Test,
+    "org.virtuslab" %%% "scala-native-pgjdbc" % nativeJdbcVersion % Test
+  ),
+  // on macOS, Homebrew's OpenSSL is keg-only
+  nativeConfig ~= { c =>
+    val keg = file("/opt/homebrew/opt/openssl@3/lib")
+    c.withEmbedResources(true).withLinkingOptions(c.linkingOptions ++ (if (keg.exists) Seq(s"-L$keg") else Nil))
+  },
+  Test / parallelExecution := false,
+  // suites for databases with no Scala Native driver; the H2 ones share files with the PostgreSQL ones, so they
+  // are compiled against a stub (native/testkit) and not run
+  Test / unmanagedSources / excludeFilter := "MySqlTests.scala" || "OracleTests.scala" || "ClickHouseTests.scala" ||
+    "SqliteTests.scala" || "H2Tests.scala" || "MyXml.scala" && new SimpleFileFilter(!_.getPath.contains("scala-native")),
+  Test / testOptions += {
+    val h2 = (Test / unmanagedSources).value
+      .flatMap(f => """(?m)^class (\w+)[^\n]*QbH2TestBase""".r.findAllMatchIn(IO.read(f)).map(_.group(1)))
+      .toSet ++ Set("MigratorTests", "VerifyTests").map("ma.chinespirit.parlance.migrate." + _)
+    Tests.Filter(n => !h2(n))
+  }
+)
+
+lazy val parlanceNative = project
+  .in(file("native/parlance"))
+  .enablePlugins(ScalaNativePlugin)
+  .settings(nativeOf("parlance"))
+  .settings(
+    publish / skip := false,
+    libraryDependencies ++= Seq(
+      "org.virtuslab" %%% "scala-native-jdbc" % nativeJdbcVersion
+    )
+  )
+
+lazy val parlancePgNative = project
+  .in(file("native/parlance-pg"))
+  .enablePlugins(ScalaNativePlugin)
+  .dependsOn(parlanceNative)
+  .settings(nativeOf("parlance-pg"))
+  .settings(
+    publish / skip := false,
+    libraryDependencies ++= Seq(
+      "org.virtuslab" %%% "scala-native-pgjdbc" % nativeJdbcVersion,
+      "io.circe" %%% "circe-core" % "0.14.17" % Test,
+      "io.circe" %%% "circe-parser" % "0.14.17" % Test,
+      "org.scala-lang.modules" %%% "scala-xml" % "2.5.0" % Test
+    )
+  )
+
+lazy val parlanceMigrateNative = project
+  .in(file("native/parlance-migrate"))
+  .enablePlugins(ScalaNativePlugin)
+  .dependsOn(parlanceNative)
+  .settings(nativeOf("parlance-migrate"))
+  .settings(publish / skip := false)
+
+lazy val parlanceExamplesNative = project
+  .in(file("native/parlance-examples"))
+  .enablePlugins(ScalaNativePlugin)
+  .dependsOn(parlanceNative, parlancePgNative, parlanceMigrateNative)
+  .settings(nativeOf("parlance-examples"))

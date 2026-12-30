@@ -95,7 +95,7 @@ class ClickHouseTests extends FunSuite, TestContainersFixtures:
       "clickhouse/person.sql",
       "clickhouse/big-dec.sql",
       "clickhouse/my-time.sql"
-    ).map(p => Files.readString(Path.of(getClass.getResource(p).toURI)))
+    ).map(p => new String(getClass.getResourceAsStream(p).readAllBytes(), "UTF-8"))
     Using
       .Manager(use =>
         val con = use(ds.getConnection)
