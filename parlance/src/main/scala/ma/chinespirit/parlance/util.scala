@@ -2,7 +2,6 @@ package ma.chinespirit.parlance
 
 import ma.chinespirit.parlance.SqlException
 
-import java.lang.System.Logger.Level
 import java.sql.{Connection, PreparedStatement, ResultSet, Statement}
 import java.util.StringJoiner
 import java.util.concurrent.TimeUnit
@@ -182,8 +181,6 @@ def batchUpdate[T](values: Iterable[T])(f: T => Update)(using
       )
   end match
 end batchUpdate
-
-private val Log = System.getLogger("ma.chinespirit.parlance")
 
 private def parseParams(params: Any): Iterator[Iterator[Any]] =
   params match

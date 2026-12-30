@@ -1,6 +1,5 @@
 package ma.chinespirit.parlance
 
-import java.lang.System.Logger.Level
 import scala.concurrent.duration.FiniteDuration
 
 /** Trait to provide logging of Parlance SQL statements.
@@ -40,7 +39,7 @@ object SqlLogger:
         )
 
     override def exceptionMsg(exceptionEvent: SqlExceptionEvent): String =
-      if Log.isLoggable(System.Logger.Level.TRACE) then s"""Error executing query:
+      if Log.isLoggable(Level.TRACE) then s"""Error executing query:
            |${exceptionEvent.sql}
            |With message:
            |${exceptionEvent.cause.getMessage}

@@ -33,9 +33,7 @@ trait QbH2TestBase extends QbTestBase[H2]:
       val con = use(ds.getConnection)
       val stmt = use(con.createStatement)
       for ddlResource <- h2Ddls do
-        val ddl = Files.readString(
-          Path.of(getClass.getResource(ddlResource).toURI)
-        )
+        val ddl = new String(getClass.getResourceAsStream(ddlResource).readAllBytes(), "UTF-8")
         stmt.execute(ddl)
 
     Transactor(H2, ds)

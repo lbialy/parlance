@@ -1,6 +1,5 @@
 package ma.chinespirit.parlance
 
-import java.lang.System.Logger.Level
 import java.sql.{PreparedStatement, ResultSet, Statement}
 import scala.collection.immutable.ArraySeq
 import scala.util.{Failure, Success, Using}

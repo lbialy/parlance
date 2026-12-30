@@ -47,10 +47,10 @@ class PgTests extends FunSuite, TestContainersFixtures:
       "/pg/no-id.sql",
       "/pg/big-dec.sql",
       "/pg/my-time.sql"
-    ).map(p => Files.readString(Path.of(getClass.getResource(p).toURI)))
+    ).map(p => new String(getClass.getResourceAsStream(p).readAllBytes(), "UTF-8"))
 
     Manager(use =>
-      val con = use(ds.getConnection)
+      val con = use(ds.getConnection())
       val stmt = use(con.createStatement)
       for ddl <- tableDDLs do stmt.execute(ddl)
     ).get
